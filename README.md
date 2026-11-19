@@ -648,20 +648,20 @@ keep/unknown 的子集**，没有操作的 pending 和已废弃的 discard 不�
 ```bash
 # 生成 8 个任务：review_01=[0,1000)，review_02=[1000,2000)，……
 python step7_review_sheet.py --prepare-tasks 8 --images-per-task 1000 \
-  --review-dir review_batch
+  --review-dir review
 ```
 
 也可以指定起始图片索引：
 
 ```bash
 python step7_review_sheet.py --prepare-tasks 8 --images-per-task 1000 \
-  --start 1000 --review-dir review_batch
+  --start 1000 --review-dir review
 ```
 
 准备命令只调用一次审核条目构建流程，然后复制同一份 `review_items.jsonl` 和 CSV 到每个任务目录，生成：
 
 ```text
-review_batch/
+review/
 ├── review_batch.json          # 批次总清单、dataset_id、8 个区间
 ├── review_01/
 │   ├── review_manifest.json   # 任务 ID、区间、数量、清单 SHA-256、fingerprint
@@ -675,8 +675,7 @@ review_batch/
 每位同学只需要使用自己任务目录启动，不需要再提供 `subsets`、`instances` 或手动填写区间：
 
 ```bash
-python step7_review_sheet.py --review-dir review_batch/review_02 \
-  --image-dir <本机图片目录>
+python step7_review_sheet.py --review-dir review/review_02 --image-dir <本机图片目录>
 ```
 
 程序发现 `review_manifest.json` 后会自动：
@@ -697,7 +696,7 @@ unknown，后续整合脚本可用 `review_id` 检查是否漏审、重复或冲
 
 冻结任务目录不允许使用 `--build`、替换 `--items`、把 `--state` 或 `--final-output` 写到目录外。
 准备批次时，`--review-dir` 可以是不存在的新目录或已有空目录；非空目录（包括已有任务或审核结果）仍拒绝覆盖。
-请显式指定 `--review-dir review_batch`，否则使用配置中的默认 `review` 目录。
+请显式指定 `--review-dir review`，否则使用配置中的默认 `review` 目录。
 
 ### 8. 审核结果汇总与人工分区复验
 
