@@ -40,6 +40,7 @@ def caption_fingerprint(args: argparse.Namespace, world_size: int = 1) -> str:
             "enable_thinking", "max_new_tokens", "do_sample", "temperature", "top_p", "top_k",
             "min_p", "presence_penalty", "repetition_penalty", "record_token_confidences",
         )},
+        "review_presence_penalty": CONFIG["local"]["presence_penalty"],
         "world_size": world_size, "batch_size_per_rank": args.batch_size,
         "compose_prompt": COMPOSE_CAPTION_PROMPT,
         "review_prompt": CAPTION_LANGUAGE_REVIEW_PROMPT,
@@ -100,7 +101,13 @@ def compose_local_batch(items: list[dict], extractor) -> list[dict]:
         if generated is not None:
             pending.append(item)
     prompts = [review_prompt(item, records[item["instance_id"]]) for item in pending]
-    reviews = infer_text_batch(pending, prompts, extractor)
+    # 本地批次顺序执行；审核及其重试沿用模型默认值，结束后恢复合成参数。
+    compose_presence_penalty = extractor.presence_penalty
+    try:
+        extractor.presence_penalty = CONFIG["local"]["presence_penalty"]
+        reviews = infer_text_batch(pending, prompts, extractor)
+    finally:
+        extractor.presence_penalty = compose_presence_penalty
     for item, response in zip(pending, reviews):
         content = _content(response)
         check = parse_language_review(content) if content else None
@@ -200,7 +207,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
                        ("top_p", float), ("min_p", float), ("repetition_penalty", float)):
         parser.add_argument("--" + name.replace("_", "-"), type=kind, default=getattr(defaults, name))
     parser.add_argument("--presence-penalty", type=float,
-                        default=CONFIG["caption"]["presence_penalty_local"])
+                        default=CONFIG["caption"]["presence_penalty_local"],
+                        help="仅用于属性短语合成；语言审核使用 local 配置中的默认值")
     return parser.parse_args(argv)
 
 

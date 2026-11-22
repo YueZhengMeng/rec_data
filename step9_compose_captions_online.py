@@ -12,6 +12,7 @@ import argparse
 import asyncio
 import sys
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 from typing import Mapping, Sequence
 
@@ -27,8 +28,8 @@ from recsub.llm_api import OnlineModel
 from recsub.online_batch import run_online_batch
 from recsub.prompts import CAPTION_LANGUAGE_REVIEW_PROMPT, COMPOSE_CAPTION_PROMPT
 
-# 与 step5 一样允许属性词重复；DeepSeek 不发送该参数。
-PRESENCE_PENALTY = 0.0
+# 仅合成阶段允许属性词重复；审核沿用模型默认采样参数。DeepSeek 不发送该参数。
+COMPOSE_PRESENCE_PENALTY = 0.0
 
 
 def caption_fingerprint(args: argparse.Namespace) -> str:
@@ -38,14 +39,15 @@ def caption_fingerprint(args: argparse.Namespace) -> str:
         "instances_sha256": file_digest(args.instances),
         "model": CONFIG["model_name"], "base_url": CONFIG["base_url"],
         "enable_thinking": args.enable_thinking,
-        "sampling": online_sampling(enable_thinking=args.enable_thinking,
-                                    presence_penalty=PRESENCE_PENALTY),
+        "compose_sampling": online_sampling(enable_thinking=args.enable_thinking,
+                                            presence_penalty=COMPOSE_PRESENCE_PENALTY),
+        "review_sampling": online_sampling(enable_thinking=args.enable_thinking),
         "compose_prompt": COMPOSE_CAPTION_PROMPT,
         "review_prompt": CAPTION_LANGUAGE_REVIEW_PROMPT,
     })
 
 
-async def compose_one(online: OnlineModel, item: Mapping) -> dict:
+async def compose_one(online: OnlineModel, item: Mapping, *, review_online: OnlineModel) -> dict:
     completion = await online.complete([{"role": "user", "content": compose_prompt(item)}])
     if completion is None:
         return caption_record(item, reason="属性合成在线调用失败")
@@ -57,7 +59,7 @@ async def compose_one(online: OnlineModel, item: Mapping) -> dict:
     generated = generated_caption(item["category"], phrase)
     # 先完成代码检查，no 也进入语言审核；不把 literal in 当成语义保留的充分条件。
     draft = caption_record(item, generated=generated, generation_usage=usage)
-    review = await online.complete([{"role": "user", "content": review_prompt(item, draft)}])
+    review = await review_online.complete([{"role": "user", "content": review_prompt(item, draft)}])
     if review is None:
         return caption_record(item, generated=generated, reason="语言审核在线调用失败",
                               generation_usage=usage)
@@ -84,12 +86,14 @@ async def run(args: argparse.Namespace) -> int:
     print(f"✅ 已完成 {len(completed)} 个子集；待合成 {len(items)} 个（每个子集两次纯文本调用）")
     online = OnlineModel.create(concurrency=args.concurrency, max_retries=args.max_retries,
                                 enable_thinking=args.enable_thinking,
-                                presence_penalty=PRESENCE_PENALTY)
+                                presence_penalty=COMPOSE_PRESENCE_PENALTY)
+    # 共享客户端和并发闸门，避免并发请求间修改同一模型实例的采样参数。
+    review_online = replace(online, presence_penalty=None)
     writer = get_writer(args.output)
     counters = Counter()
 
     async def handle(item: Mapping) -> None:
-        record = await compose_one(online, item)
+        record = await compose_one(online, item, review_online=review_online)
         await writer.append(record)
         counters["written"] += 1
         counters["failed"] += bool(record.get("failed"))
