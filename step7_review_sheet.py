@@ -76,6 +76,7 @@ def build_review_items(subsets_path: Path, instances_path: Path | None = None) -
 
 
 def write_review_artifacts(items: Sequence[Mapping[str, Any]], review_dir: Path) -> tuple[Path, Path]:
+    """写入冻结审核清单和便于人工浏览的 CSV。"""
     review_dir.mkdir(parents=True, exist_ok=True)
     items_path = review_dir / "review_items.jsonl"
     csv_path = review_dir / "review_sheet.csv"
@@ -142,7 +143,7 @@ def save_review_state(state_path: Path, states: dict[str, dict[str, Any]]) -> No
 
 def finalize_items(items: Sequence[Mapping[str, Any]], states: Mapping[str, Mapping[str, Any]],
                    output_path: Path) -> dict[str, int]:
-    """Export unique operated subsets using their latest state; exclude pending/discard."""
+    """按最新状态导出已操作子集，排除 pending 和 discard，并保留标签覆盖。"""
     unique_items = {str(item["review_id"]): item for item in items}
     final = []
     discarded = unreviewed = 0

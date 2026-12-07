@@ -29,6 +29,7 @@ from step5_judge_predicates_local import _usage
 
 
 def caption_fingerprint(args: argparse.Namespace, world_size: int = 1) -> str:
+    """根据子集输入、prompt 和本地生成配置生成 caption 运行指纹。"""
     return run_fingerprint({
         "backend": "local", "subsets_sha256": file_digest(args.subsets),
         "instances_sha256": file_digest(args.instances),
@@ -48,6 +49,7 @@ def caption_fingerprint(args: argparse.Namespace, world_size: int = 1) -> str:
 
 
 def infer_text_batch(items: list[dict], prompts: list[str], extractor) -> list[dict]:
+    """批量生成属性短语并保留每条响应的 usage 与失败信息。"""
     """沿用 step3/5 的批失败逐条重试，不将模型失败当成语言 no。"""
     if not items:
         return []
@@ -80,6 +82,7 @@ def _content(response: Mapping) -> str | None:
 
 
 def compose_local_batch(items: list[dict], extractor) -> list[dict]:
+    """完成 step9 的属性短语生成与语言审核两阶段调用。"""
     if not items:
         return []
     responses = infer_text_batch(items, [compose_prompt(item) for item in items], extractor)

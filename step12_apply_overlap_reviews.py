@@ -25,6 +25,7 @@ from step12_review_overlaps import build_review_items, load_states
 
 
 def load_manifest(review_dir: Path) -> dict[str, Any]:
+    """读取共享坐标审核 manifest，确保审核输入与当前文件一致。"""
     manifest_path = review_dir / "review_manifest.json"
     if not manifest_path.is_file():
         raise FileNotFoundError(f"找不到审核 manifest：{manifest_path}；请先完成 step12 审核")
@@ -41,6 +42,7 @@ def task_fingerprint(raw_path: Path, subset_path: Path, task_ids: list[str]) -> 
 
 
 def validate_manifest(manifest: Mapping[str, Any], raw_path: Path, subset_path: Path) -> None:
+    """校验审核清单中的文件指纹和任务列表。"""
     """审核 manifest 必须对应当前输入；输入变化时拒绝套用既有结果。"""
     task_ids = [str(item.get("review_id") or "") for item in manifest["tasks"]]
     if any(not value for value in task_ids) or len(task_ids) != len(set(task_ids)):
@@ -51,6 +53,7 @@ def validate_manifest(manifest: Mapping[str, Any], raw_path: Path, subset_path: 
 
 def apply_items(raw: dict[str, Any], subsets: dict[str, Any], items: Sequence[Mapping[str, Any]],
                 states: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+    """按已确认的共享点选择修改正负子集 points，并逐 caption 去重。"""
     changed_pairs = []
     for item in items:
         state = states.get(item["review_id"], {})

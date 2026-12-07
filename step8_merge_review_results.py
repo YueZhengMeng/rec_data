@@ -104,7 +104,7 @@ def _refresh_points(record: dict, item: Mapping[str, Any]) -> None:
 
 
 def load_review_batch(review_dir: Path) -> list[dict]:
-    """Validate frozen tasks, complete states, and final files without changing the inputs."""
+    """校验冻结任务、完整状态和最终文件，且不修改审核输入。"""
     batch = _read_json(review_dir / BATCH_MANIFEST_NAME)
     specs = batch.get("tasks")
     if (batch.get("schema_version") != 1 or not isinstance(specs, list) or not specs
@@ -355,6 +355,7 @@ def build_reviewed_complement(positive: Mapping[str, Any], settings: GateSetting
 
 def merge_review_results(review_dir: Path, settings: GateSettings
                          ) -> tuple[list[dict], list[dict], dict[str, Any]]:
+    """合并全部审核任务、复验门禁并按正集/补集相邻输出。"""
     records = load_review_batch(review_dir)
     selected, rejected, gate_counts = apply_gates(records, settings)
     per_task = {}

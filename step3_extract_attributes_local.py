@@ -30,6 +30,7 @@ from recsub.prompts import EXTRACT_ATTRIBUTES_PROMPT, build_extract_attributes_p
 
 
 def fingerprint_for(args: argparse.Namespace, world_size: int = 1) -> str:
+    """根据输入文件、模型参数和并行规模生成本地提取运行指纹。"""
     return run_fingerprint({
         "backend": "local", "instances_sha256": file_digest(args.instances),
         "image_dir": str(Path(args.image_dir).resolve()),
@@ -49,10 +50,12 @@ def fingerprint_for(args: argparse.Namespace, world_size: int = 1) -> str:
 
 
 def get_process_batch(batch: list[dict], batch_size: int, process_index: int) -> list[dict]:
+    """从一个全局批次中取当前 rank 负责的连续切片。"""
     return batch[process_index * batch_size:(process_index + 1) * batch_size]
 
 
 def process_local_batch(instances: list[dict], extractor) -> list[dict]:
+    """调用本地多模态提取器，并把响应转成统一的提取记录。"""
     """批失败时单条重试；每个实例都生成成功或可续跑的失败记录。"""
     if not instances:
         return []
@@ -92,6 +95,7 @@ def process_local_batch(instances: list[dict], extractor) -> list[dict]:
 
 
 def append_batch(output: Path, records: list[dict]) -> None:
+    """把一个完成批次追加到 JSONL，供中断后续跑。"""
     ensure_parent(output)
     with output.open("a", encoding="utf-8") as handle:
         for record in records:
@@ -101,6 +105,7 @@ def append_batch(output: Path, records: list[dict]) -> None:
 
 
 def run(args: argparse.Namespace, *, accelerator=None, extractor_factory=None) -> int:
+    """在单卡或 Accelerate 多卡环境中执行本地 step3 主循环。"""
     if accelerator is None:
         accelerator = create_accelerator()
     if not args.check_fingerprint:

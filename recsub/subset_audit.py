@@ -9,6 +9,7 @@ from typing import Any, Mapping
 
 
 def read_json(path_: str | Path) -> dict[str, Any]:
+    """读取顶层对象形式的审计输入。"""
     path_ = Path(path_)
     with path_.open("r", encoding="utf-8") as stream:
         data = json.load(stream)
@@ -18,6 +19,7 @@ def read_json(path_: str | Path) -> dict[str, Any]:
 
 
 def point_key(point: Any) -> tuple[float | int, float | int]:
+    """将坐标规范化为可哈希键，同时拒绝无效点。"""
     if not isinstance(point, list) or len(point) != 2:
         raise ValueError(f"Invalid point (expected [x, y]): {point!r}")
     if any(type(value) not in (int, float) or not math.isfinite(value) for value in point):
@@ -26,6 +28,7 @@ def point_key(point: Any) -> tuple[float | int, float | int]:
 
 
 def unique_points(points: list[Any]) -> tuple[list[Any], int]:
+    """按首次出现顺序去重坐标，并返回删除的重复数。"""
     seen: set[tuple] = set()
     result = []
     for point in points:
@@ -38,6 +41,7 @@ def unique_points(points: list[Any]) -> tuple[list[Any], int]:
 
 
 def duplicate_report(data: Mapping[str, Any]) -> dict[str, Any]:
+    """统计每条导出 caption 内的重复坐标。"""
     details = []
     total = unique_total = 0
     for image, captions in data.items():
@@ -89,6 +93,7 @@ def _pair_rows(subsets: Mapping[str, Any], original: Mapping[str, Any]) -> list[
 
 
 def audit_pair_overlaps(subsets: Mapping[str, Any], original: Mapping[str, Any]) -> dict[str, Any]:
+    """检查互补 pair 的同图关系、交集和并集覆盖。"""
     overlap_pairs = []
     coverage_failures = []
     pairs = _pair_rows(subsets, original)
@@ -121,6 +126,7 @@ def audit_pair_overlaps(subsets: Mapping[str, Any], original: Mapping[str, Any])
 
 
 def root_text_conflicts(subsets: Mapping[str, Any], original: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """找出同一根下相同文本却对应不同点集的记录。"""
     conflicts = []
     for image, captions in subsets.items():
         for caption, record in captions.items():
@@ -145,6 +151,7 @@ def root_text_conflicts(subsets: Mapping[str, Any], original: Mapping[str, Any])
 
 
 def same_text_different_points(subsets: Mapping[str, Any], original: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """检查同图同文本的点集冲突，兼容原始根与新增子集。"""
     conflicts = []
     for image, captions in subsets.items():
         for caption, record in captions.items():

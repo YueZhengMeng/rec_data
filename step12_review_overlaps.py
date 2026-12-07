@@ -29,12 +29,14 @@ MAX_BODY = 64_000
 
 
 def task_id(image: str, root: str, yes_caption: str, no_caption: str) -> str:
+    """根据同图互补 pair 的稳定字段生成审核 ID。"""
     source = json.dumps([image, root, yes_caption, no_caption], ensure_ascii=False,
                         separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(source).hexdigest()[:20]
 
 
 def build_review_items(original: dict[str, Any], subsets: dict[str, Any]) -> list[dict[str, Any]]:
+    """找出正负子集的共享坐标，并构造浏览器审核条目。"""
     audit = audit_pair_overlaps(subsets, original)
     items = []
     for row in audit["overlap_pair_details"]:
@@ -70,6 +72,7 @@ def build_review_items(original: dict[str, Any], subsets: dict[str, Any]) -> lis
 
 
 def validate_selection(item: Mapping[str, Any], selected: Any, status: Any) -> list[int]:
+    """校验审核提交的共享点索引和确认状态。"""
     if status not in {"draft", "confirmed"}:
         raise ValueError("status must be draft or confirmed")
     if (not isinstance(selected, list)
@@ -80,6 +83,7 @@ def validate_selection(item: Mapping[str, Any], selected: Any, status: Any) -> l
 
 
 def load_states(state_path: Path, items_by_id: Mapping[str, Mapping[str, Any]]) -> dict[str, dict[str, Any]]:
+    """读取共享坐标审核状态，并拒绝未知或重复的 review_id。"""
     if not state_path.exists():
         return {}
     states = {}

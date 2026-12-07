@@ -112,6 +112,7 @@ class Candidate:
 
 @dataclass
 class Dropped:
+    """记录一个开放短语未进入候选集的原因。"""
     phrase: str
     reason: str
     detail: str = ""
@@ -120,6 +121,7 @@ class Dropped:
 
 @dataclass
 class CaptionResult:
+    """保存一个根 caption 的归一化候选、未解析短语和审计信息。"""
     image_name: str
     caption: str
     category: str
@@ -215,6 +217,7 @@ def merge_evidence(accumulator: dict[str, list], evidence: Sequence[PhraseEviden
 
 
 def accumulator_to_evidence(accumulator: Mapping[str, Sequence]) -> list[PhraseEvidence]:
+    """把跨非连续记录累加器还原成按支持实例数排序的证据列表。"""
     evidence = [PhraseEvidence(phrase, str(value[0]), len(value[1]) + int(value[2]),
                                frozenset(value[1]))
                 for phrase, value in accumulator.items()]
@@ -286,6 +289,7 @@ class PredicateNormalizer:
 
     @property
     def vocabulary_vector_count(self) -> int:
+        """返回已缓存的词表短语向量数量。"""
         return len(self._vocabulary_vectors)
 
     # ---- 向量 ----
@@ -414,6 +418,7 @@ class PredicateNormalizer:
     def normalize_caption(self, image_name: str, caption: str, category: str,
                           parent: Slot, evidence: Sequence[PhraseEvidence],
                           *, vectors: dict[str, Vector] | None = None) -> CaptionResult:
+        """归一化一个根；若调用方未提供向量缓存，则在返回前释放临时向量。"""
         owns_vectors = vectors is None
         if vectors is None:
             vectors = {}
@@ -427,6 +432,7 @@ class PredicateNormalizer:
     def _normalize_caption(self, image_name: str, caption: str, category: str,
                            parent: Slot, evidence: Sequence[PhraseEvidence],
                            vectors: dict[str, Vector]) -> CaptionResult:
+        """执行去重、规则/向量匹配、父槽位过滤和同谓词证据合并。"""
         result = CaptionResult(
             image_name=image_name, caption=caption, category=category,
             parent_predicate_id=parent.predicate_id,
@@ -509,6 +515,7 @@ def _merge_phrase_evidence(items: Sequence[PhraseEvidence]) -> PhraseEvidence:
 
 
 def _merge_candidate_support(candidate: Candidate, item: PhraseEvidence) -> None:
+    """把同一谓词的新证据并入候选，按 instance_id 去重支持数量。"""
     if item.instance_ids:
         candidate.supporting_ids.update(item.instance_ids)
         candidate.instance_count = len(candidate.supporting_ids)

@@ -48,6 +48,7 @@ def caption_fingerprint(args: argparse.Namespace) -> str:
 
 
 async def compose_one(online: OnlineModel, item: Mapping, *, review_online: OnlineModel) -> dict:
+    """完成一个子集的属性合成调用和语言审核调用。"""
     completion = await online.complete([{"role": "user", "content": compose_prompt(item)}])
     if completion is None:
         return caption_record(item, reason="属性合成在线调用失败")
@@ -72,6 +73,7 @@ async def compose_one(online: OnlineModel, item: Mapping, *, review_online: Onli
 
 
 async def run(args: argparse.Namespace) -> int:
+    """执行在线 step9 的续跑筛选、并发生成、审核和结果追加。"""
     if not args.check_fingerprint:
         print("警告：已关闭运行指纹校验，续跑结果不会校验配置一致性。")
     completed = completed_captions(args.output, caption_fingerprint(args),

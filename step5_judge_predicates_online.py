@@ -62,6 +62,7 @@ def judgment_fingerprint(args: argparse.Namespace) -> str:
 
 async def judge_one(online: OnlineModel, cropper, item: Mapping[str, Any],
                     phrases: Sequence[str], image_dir: str) -> dict:
+    """为一个实例提供候选列表和三视图，解析 yes/no/unknown 判断。"""
     base = {
         "instance_id": item["instance_id"],
         "image_name": item["image_name"],
@@ -93,6 +94,7 @@ async def judge_one(online: OnlineModel, cropper, item: Mapping[str, Any],
 
 
 async def run(args: argparse.Namespace) -> int:
+    """执行在线 step5：按根组织候选，进行并发三值判断并追加结果。"""
     if not args.check_fingerprint:
         print(
             "警告：已关闭运行指纹校验（--no-check-fingerprint），续跑结果不会校验配置一致性。"

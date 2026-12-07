@@ -34,6 +34,7 @@ from recsub.subsets import build_tree, stable_id
 
 
 def load_candidates(path_: Path) -> tuple[dict[tuple[str, str], list[dict]], dict[tuple[str, str], str | None]]:
+    """读取 step4 候选，并按根拆出候选列表与父谓词 ID。"""
     """读 step4 候选（JSONL；也接受图片 → caption 的嵌套 JSON）。"""
     result = {}
     parent_ids = {}
@@ -47,6 +48,7 @@ def load_candidates(path_: Path) -> tuple[dict[tuple[str, str], list[dict]], dic
 
 
 def load_label_records(path_: Path) -> dict[tuple[str, str], dict[int, dict]]:
+    """读取 step5 三值标签，按根和 instance_id 建立查找表。"""
     """按根收集标签；失败记录不进入三值统计。"""
     grouped: dict[tuple[str, str], dict[int, dict]] = defaultdict(dict)
     for record in iter_jsonl(path_, strict=False):
@@ -58,6 +60,7 @@ def load_label_records(path_: Path) -> dict[tuple[str, str], dict[int, dict]]:
 
 
 def load_instances(path_: Path, selected_roots: set[tuple[str, str]]) -> dict[tuple[str, str], list[dict]]:
+    """只加载候选根涉及的实例，避免为 step6 建立全量内存索引。"""
     grouped: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for instance in iter_jsonl(path_):
         key = (str(instance["image_name"]), str(instance["caption"]))
@@ -67,6 +70,7 @@ def load_instances(path_: Path, selected_roots: set[tuple[str, str]]) -> dict[tu
 
 
 def merge_records(instances: list[dict], labels: Mapping[int, dict]) -> list[dict]:
+    """把实例表字段和对应判断标签合并成 build_tree 的输入记录。"""
     """保留父根的完整点集，并把判断标签补到每个实例；缺失进入 unknown。"""
     result = []
     for instance in instances:
@@ -80,6 +84,7 @@ def merge_records(instances: list[dict], labels: Mapping[int, dict]) -> list[dic
 
 
 def root_node(records: list[dict], root_id: str) -> dict[str, Any]:
+    """构造保存根图像、caption、类别和完整成员 ID 的父节点。"""
     first = records[0]
     return {
         "node_id": root_id,
@@ -96,6 +101,7 @@ def root_node(records: list[dict], root_id: str) -> dict[str, Any]:
 
 
 def parent_redundant_ids(predicates: Sequence[Mapping[str, Any]], parent: Mapping[str, Any]) -> set[str]:
+    """找出与原始根属性同槽位的候选，供 G3 复验过滤。"""
     """复验 step4 的父冗余硬过滤。
 
     step4 正常产物已经没有这些条目；如果用户手工编辑候选文件把它们加回来，

@@ -31,6 +31,7 @@ GATE_CAP = "G6_over_cap"
 
 @dataclass(frozen=True)
 class GateSettings:
+    """配置 step6/step8 使用的支持度、未知比例、平衡度和容量门槛。"""
     min_support: int
     min_complement: int
     max_unknown_ratio: float
@@ -57,6 +58,7 @@ class GateSettings:
 
 @dataclass
 class Counts:
+    """一个候选谓词在根内的 parent/yes/no/unknown 计数。"""
     parent: int
     yes: int
     no: int
@@ -69,14 +71,17 @@ class Counts:
 
     @property
     def unknown_ratio(self) -> float:
+        """返回 unknown 占根实例数的比例；空根按 0 处理。"""
         return 0.0 if not self.parent else self.unknown / self.parent
 
     def to_dict(self) -> dict[str, int]:
+        """把计数转成可写入决策日志的普通字典。"""
         return {"parent": self.parent, "yes": self.yes, "no": self.no,
                 "unknown": self.unknown}
 
 
 def jaccard(left: set, right: set) -> float:
+    """计算两个候选正集的 Jaccard 相似度，供 G4 去除近重复划分。"""
     if not left and not right:
         return 0.0
     union = left | right

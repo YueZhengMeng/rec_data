@@ -20,6 +20,7 @@ from recsub.gates import Counts, GateSettings, evaluate, select_with_redundancy
 
 @dataclass(frozen=True, slots=True)
 class PredicateDecision:
+    """一个根内候选谓词的三值实例分区及其来源元数据。"""
     predicate_id: str
     display: str
     category: str
@@ -36,9 +37,11 @@ class PredicateDecision:
 
     @property
     def counts(self) -> Counts:
+        """按 parent、yes、no、unknown 集合大小生成门禁计数。"""
         return Counts(len(self.parent_ids), len(self.yes), len(self.no), len(self.unknown))
 
     def to_predicate_dict(self) -> dict[str, Any]:
+        """导出节点中稳定保存的谓词字段，不包含实例分区。"""
         return {
             "predicate_id": self.predicate_id,
             "display": self.display,
@@ -53,6 +56,7 @@ class PredicateDecision:
 
 
 def stable_id(prefix: str, *parts: Any) -> str:
+    """根据规范化 JSON 输入生成跨运行稳定的短 SHA-1 标识。"""
     payload = json.dumps(parts, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return prefix + hashlib.sha1(payload.encode("utf-8")).hexdigest()[:16]
 

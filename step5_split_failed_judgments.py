@@ -36,6 +36,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def split_failures(input_path: Path, failed_path: Path) -> tuple[int, int]:
+    """将判断失败记录分离，成功记录原子替换回输入文件。"""
     input_path = input_path.resolve()
     failed_path = failed_path.resolve()
     if input_path == failed_path:

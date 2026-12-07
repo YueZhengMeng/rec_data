@@ -68,6 +68,7 @@ _ANCHOR_RE = re.compile(
 
 
 def _tokens(text: str) -> set[str]:
+    """提取小写字母数字 token，供互斥面和细化关系判断。"""
     return set(re.findall(r"[\w'-]+", text.lower()))
 
 

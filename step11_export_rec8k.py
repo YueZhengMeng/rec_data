@@ -39,6 +39,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def run(args: argparse.Namespace) -> int:
+    """校验最终节点和 caption，并导出独立的 REC-8K 风格标注文件。"""
     inputs = {name: getattr(args, name) for name in
               ("annotations", "splits", "subsets", "captions", "instances")}
     for output in [args.annotations_output]:

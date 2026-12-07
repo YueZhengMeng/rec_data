@@ -24,6 +24,7 @@ from recsub.subset_audit import (audit_pair_overlaps, duplicate_report, read_jso
 
 
 def build_export_gate_records(subsets: dict[str, Any], raw: dict[str, Any]) -> list[dict[str, Any]]:
+    """把导出标注转换成与 step8 门禁相同的正/补计数记录。"""
     """把导出的正/负 pair 还原成 step8 门禁可审计的记录。"""
     records = []
     for image, captions in subsets.items():
@@ -54,6 +55,7 @@ def build_export_gate_records(subsets: dict[str, Any], raw: dict[str, Any]) -> l
 
 
 def delete_gate_failed_pairs(subsets: dict[str, Any], rejected: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """删除未通过最终等价门禁的正负互补 pair，并返回删除明细。"""
     targets = {(row.get("image_name"), row.get("caption"), row.get("predicate_id")) for row in rejected}
     deleted, seen_pairs = [], set()
     for image, root, predicate_id in sorted(targets):
@@ -83,6 +85,7 @@ def delete_gate_failed_pairs(subsets: dict[str, Any], rejected: list[dict[str, A
 
 
 def audit_report(raw: dict[str, Any], subsets: dict[str, Any], args: argparse.Namespace) -> dict[str, Any]:
+    """汇总重复坐标、互补覆盖、门禁和文本冲突审计结果。"""
     return {"operation": "step13_final_audit",
             "inputs": {"annotations": str(args.annotations), "subsets": str(args.subsets)},
             "raw_annotations": duplicate_report(raw), "subset_annotations": duplicate_report(subsets),
@@ -99,6 +102,7 @@ def audit_report(raw: dict[str, Any], subsets: dict[str, Any], args: argparse.Na
 
 
 def run(args: argparse.Namespace) -> dict[str, Any]:
+    """执行只读最终审计，必要时在 apply 模式下备份并清理失败 pair。"""
     raw, subsets = read_json(args.annotations), read_json(args.subsets)
     before_raw, before_subset = file_digest(args.annotations), file_digest(args.subsets)
     before = audit_report(raw, subsets, args)

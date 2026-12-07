@@ -17,6 +17,7 @@ async def run_online_batch(
     pending = {index: item["instance_id"] for index, item in enumerate(items)}
 
     async def one(index: int, item: Mapping[str, Any]) -> int:
+        """处理一条在线任务，并在 handler 完成后返回其索引。"""
         await handle(item)
         return index
 

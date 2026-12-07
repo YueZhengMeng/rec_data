@@ -35,6 +35,7 @@ def parse_attributes(content: str) -> dict[str, list[str]] | None:
 
 
 def file_digest(path: Path) -> str:
+    """以分块方式计算输入文件 SHA-256，避免一次性载入大文件。"""
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
@@ -43,6 +44,7 @@ def file_digest(path: Path) -> str:
 
 
 def run_fingerprint(settings: Mapping[str, Any]) -> str:
+    """对规范化运行配置计算稳定 SHA-256 指纹。"""
     encoded = json.dumps(settings, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
 
@@ -130,6 +132,7 @@ def select_work(instance_path: Path, *, image_names: set[str] | None,
 
 
 def iter_selected(instance_path: Path, selected: set[int]) -> Iterator[dict]:
+    """按原实例表顺序流式产出选中的 instance_id。"""
     for instance in iter_jsonl(instance_path):
         if instance["instance_id"] in selected:
             yield instance

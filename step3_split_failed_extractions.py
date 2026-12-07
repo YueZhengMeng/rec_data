@@ -33,6 +33,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def split_failures(input_path: Path, failed_path: Path) -> tuple[int, int]:
+    """将失败或缺少有效属性的提取记录分离到独立 JSONL。"""
     input_path = input_path.resolve()
     failed_path = failed_path.resolve()
     if input_path == failed_path:

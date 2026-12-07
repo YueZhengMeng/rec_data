@@ -168,6 +168,7 @@ class ReviewHandler(http.server.BaseHTTPRequestHandler):
 
 
 def make_server(session: CaptionReviewSession, port: int):
+    """创建只绑定 loopback 的 caption 审核 HTTP 服务。"""
     server = http.server.ThreadingHTTPServer(("127.0.0.1", port), ReviewHandler)
     actual_port = server.server_address[1]
     server.session = session

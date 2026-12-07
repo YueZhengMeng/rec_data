@@ -22,17 +22,20 @@ TASK_FILES = {"review_items": "review_items.jsonl", "state": "review_state.jsonl
 
 
 def canonical_json(value: Any) -> bytes:
+    """以稳定键序和紧凑格式编码审核清单内容。"""
     return json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False,
                       separators=(",", ":")).encode("utf-8")
 
 
 def dataset_fingerprint(items: Sequence[Mapping[str, Any]]) -> str:
+    """计算冻结审核条目集合的 SHA-256 指纹。"""
     ordered = sorted(items, key=lambda item: (item["image_idx"], item.get("caption", ""), item["review_id"]))
     return hashlib.sha256(canonical_json(ordered)).hexdigest()
 
 
 def task_fingerprint(dataset_id: str, task_id: str, start: int, end: int,
                      items_sha256: str) -> str:
+    """计算单个审核任务的范围和清单指纹。"""
     return hashlib.sha256(canonical_json({
         "schema_version": SCHEMA_VERSION, "dataset_id": dataset_id, "task_id": task_id,
         "start": start, "end": end, "items_sha256": items_sha256,
@@ -40,6 +43,7 @@ def task_fingerprint(dataset_id: str, task_id: str, start: int, end: int,
 
 
 def _nonnegative_int(value: Any, name: str) -> int:
+    """校验并转换非负整数配置。"""
     if type(value) is not int or value < 0:
         raise ValueError(f"{name} 必须是非负整数")
     return value

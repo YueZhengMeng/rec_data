@@ -253,6 +253,7 @@ class AdaptiveCropper:
 
     @property
     def group_count(self) -> int:
+        """返回已建立密度索引的图像-类别组数。"""
         return len(self._density_index)
 
     def create_crops(
@@ -383,6 +384,7 @@ def _estimate_group_density(
         points: tuple[Point, ...],
         config: CropConfig,
 ) -> dict[Point, _DensityEstimate]:
+    """为每个唯一点估计同组近邻中位距离，供自适应 Fine 尺度使用。"""
     # 这里使用平方距离找近邻，只有最终选中的距离才开方，减少计算量。
     unique_count = len(points)
     available_neighbors = max(0, unique_count - 1)
@@ -428,6 +430,7 @@ def _estimate_group_density(
 
 
 def _square_box(point: Point, side: int, width: int, height: int) -> CropBox:
+    """围绕点生成不越界的正方形裁剪框，边界处平移而不缩短。"""
     # 通过平移而不是截短来处理边界，使 Fine/Context 始终保持正方形。
     side = _clamp_int(side, 1, min(width, height))
     left = _round_half_up(point[0] - side / 2)
@@ -460,6 +463,7 @@ def _resize_full_output(image: Image.Image, short_side: int, max_size: int) -> I
 
 
 def _resize_output(image: Image.Image, output_size: int | None) -> Image.Image:
+    """把局部裁剪调整为指定正方形尺寸；None 表示保留原尺寸。"""
     if output_size is None:
         return image
     return image.resize((output_size, output_size), Image.Resampling.LANCZOS)
@@ -470,6 +474,7 @@ def _point_in_output(
         crop_box: CropBox,
         output_size: tuple[int, int],
 ) -> tuple[int, int]:
+    """将原图坐标按裁剪框和输出尺寸映射为 marker 像素坐标。"""
     # source crop 使用原图坐标，marker 需要按实际输出尺寸重新映射。
     output_width, output_height = output_size
     output_x = ((point[0] - crop_box.left + 0.5) * output_width / crop_box.width) - 0.5

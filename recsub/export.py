@@ -37,6 +37,7 @@ def load_nodes(source: Path, *, latest: bool = False) -> dict[str, dict]:
 
 
 def _read_json(source: Path) -> dict:
+    """读取顶层必须为对象的 JSON 输入。"""
     with source.open(encoding="utf-8") as handle:
         value = json.load(handle)
     if not isinstance(value, dict):
@@ -45,6 +46,7 @@ def _read_json(source: Path) -> dict:
 
 
 def _point(value: Any) -> bool:
+    """判断值是否为两个有限数构成的坐标。"""
     return (isinstance(value, list) and len(value) == 2
             and all(type(number) in (int, float) and math.isfinite(number) for number in value))
 
@@ -223,6 +225,7 @@ def build_rec8k_subsets(*, annotations_path: Path, splits_path: Path, subsets_pa
             raise ValueError(f"实例表缺少子集成员：{sorted(missing)[:10]}")
 
     def order(item: tuple[str, dict, dict]) -> tuple:
+        """按原图、原根和子集索引恢复稳定导出顺序。"""
         node_id, subset, _ = item
         index = subset.get("subset_index")
         return (image_order[subset["image_name"]],

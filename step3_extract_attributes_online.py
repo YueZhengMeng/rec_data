@@ -29,6 +29,7 @@ from recsub.prompts import (
 
 
 def fingerprint_for(args: argparse.Namespace) -> str:
+    """根据在线端点、模型、提示词和输入选择生成运行指纹。"""
     return run_fingerprint({
         "backend": "online", "provider": CONFIG["provider"],
         "instances_sha256": file_digest(args.instances),
@@ -42,6 +43,7 @@ def fingerprint_for(args: argparse.Namespace) -> str:
 
 async def extract_one(online: OnlineModel, cropper, instance: Mapping[str, Any],
                       text_prompt: str, image_dir: str) -> dict:
+    """为一个实例加载三视图、调用在线模型并解析属性 JSON。"""
     try:
         global_image, context_image, fine_image, _ = await asyncio.to_thread(
             load_three_views, instance, image_dir, cropper
@@ -63,6 +65,7 @@ async def extract_one(online: OnlineModel, cropper, instance: Mapping[str, Any],
 
 
 async def run(args: argparse.Namespace) -> int:
+    """执行在线 step3：选择待处理实例、并发调用并逐条写入结果。"""
     if not args.check_fingerprint:
         print(
             "警告：已关闭运行指纹校验（--no-check-fingerprint），续跑结果不会校验配置一致性。"

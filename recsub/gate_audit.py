@@ -12,6 +12,7 @@ PARTITION_FIELDS = ("instance_ids", "negative_instance_ids", "unknown_instance_i
 
 
 def thresholds(settings: GateSettings) -> dict[str, Any]:
+    """提取审计报告需要展示的门禁阈值。"""
     return {"min_support": settings.min_support, "min_complement": settings.min_complement,
             "min_balance": settings.min_balance, "max_support_jaccard": settings.max_support_jaccard}
 
@@ -19,6 +20,7 @@ def thresholds(settings: GateSettings) -> dict[str, Any]:
 def step8_gate_settings(*, min_support: int | None = None, min_complement: int | None = None,
                         min_balance: float | None = None,
                         max_support_jaccard: float | None = None) -> GateSettings:
+    """构造与 step8 复验一致的门禁配置。"""
     gates = CONFIG["gates"]
     return GateSettings(min_support=gates["min_support"] if min_support is None else min_support,
                         min_complement=gates["min_complement"] if min_complement is None else min_complement,
@@ -30,6 +32,7 @@ def step8_gate_settings(*, min_support: int | None = None, min_complement: int |
 
 
 def _partition_ids(record: Mapping[str, Any]) -> tuple[set[int], set[int], set[int]]:
+    """读取导出记录中的正、负和 unknown 坐标索引集合。"""
     values = []
     for field in PARTITION_FIELDS:
         raw = record.get(field, [])

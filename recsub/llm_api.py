@@ -33,6 +33,7 @@ class Completion:
     attempts: int
 
     def usage(self) -> dict[str, int | None]:
+        """返回不含思考文本的 token 用量摘要。"""
         return {"input_tokens": self.input_tokens, "output_tokens": self.output_tokens}
 
 
@@ -57,6 +58,7 @@ class OnlineModel:
             enable_thinking: bool | None = None,
             presence_penalty: float | None = None,
     ) -> "OnlineModel":
+        """从集中配置创建带并发限制和显式重试策略的异步模型客户端。"""
         settings = CONFIG["online"]
         provider = str(CONFIG.get("provider", "qwen")).lower()
         api_key = CONFIG.get("api_key")
@@ -125,6 +127,7 @@ class OnlineModel:
         return None
 
     async def _once(self, messages: Sequence[Mapping[str, Any]], stream: bool):
+        """执行一次非流式或流式请求，并统一提取内容、思考文本和 usage。"""
         async with self.semaphore:
             if stream:
                 completion = await self.client.chat.completions.create(

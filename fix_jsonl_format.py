@@ -158,20 +158,23 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     output_dir = resolve_dir(args.output_dir) if args.output_dir else None
     destinations: dict[Path, Path] = {}
+    source_by_destination: dict[Path, Path] = {}
     for source in files:
         destination = source if output_dir is None else output_dir / source.name
-        if destination in destinations:
-            print(f"⚠️ 输出文件名冲突：{source} 与 {destinations[destination]} "
+        normalized_destination = destination.resolve()
+        if normalized_destination in source_by_destination:
+            print(f"⚠️ 输出文件名冲突：{source} 与 {source_by_destination[normalized_destination]} "
                   f"都会写到 {destination}", file=sys.stderr)
             return 1
         destinations[source] = destination
+        source_by_destination[normalized_destination] = source
 
     converted = skipped = failed = 0
     total_records = 0
     for source in files:
         destination = destinations[source]
         try:
-            if not args.force and is_line_jsonl(source):
+            if not args.force and destination == source and is_line_jsonl(source):
                 skipped += 1
                 print(f"· 跳过（已是标准 JSONL）：{source}")
                 continue

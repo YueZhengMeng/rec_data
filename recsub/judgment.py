@@ -152,6 +152,7 @@ def build_work(instances: Iterable[Mapping[str, Any]], phrases_by_root, complete
 
 
 def expand_labels(record: Mapping[str, Any], ids_by_display: Mapping[str, list[str]]) -> dict:
+    """把按 display 返回的标签展开为 step6 使用的 predicate_id 标签。"""
     labels = record.get("labels")
     if not isinstance(labels, Mapping):
         return dict(record)

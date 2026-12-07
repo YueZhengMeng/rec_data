@@ -233,6 +233,7 @@ def slug_category(category: str) -> str:
 # ============================================================
 @dataclass(frozen=True, slots=True)
 class Predicate:
+    """词表中的一个稳定谓词条目及其表面写法统计。"""
     category: str
     dimension: str
     value: str
@@ -449,6 +450,7 @@ def apply_overrides(entries: Sequence[Predicate],
 # ============================================================
 @dataclass
 class Vocabulary:
+    """可按类别、ID、维度和表面写法查询的谓词词表。"""
     entries: list[Predicate] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
 
@@ -482,19 +484,24 @@ class Vocabulary:
         return len(self.entries)
 
     def predicate_ids(self) -> set[str]:
+        """返回当前词表所有稳定谓词 ID。"""
         return set(self._by_id_field)
 
     def by_id(self, predicate_id: str) -> Predicate | None:
+        """按谓词 ID 查找条目，找不到时返回 None。"""
         return self._by_id_field.get(predicate_id)
 
     def for_category(self, category: str) -> list[Predicate]:
+        """返回指定类别的词表条目。"""
         key = slug_category(category)
         return [entry for entry in self.entries if entry.category == key]
 
     def categories(self) -> list[str]:
+        """返回词表中按字典序排列的类别名。"""
         return sorted({entry.category for entry in self.entries})
 
     def dimensions_of(self, category: str) -> dict[str, list[Predicate]]:
+        """按维度分组返回指定类别的谓词，组内保持词表顺序。"""
         grouped: dict[str, list[Predicate]] = defaultdict(list)
         for entry in self.for_category(category):
             grouped[entry.dimension].append(entry)
@@ -540,6 +547,7 @@ class Vocabulary:
 
     # ---- 序列化 ----
     def to_dict(self) -> dict[str, Any]:
+        """序列化词表和构建元数据。"""
         return {
             "metadata": {**self.metadata, "entry_count": len(self.entries)},
             "entries": [entry.to_dict() for entry in self.entries],
@@ -547,14 +555,17 @@ class Vocabulary:
 
     @classmethod
     def from_dict(cls, payload: Mapping[str, Any]) -> "Vocabulary":
+        """从 JSON 对象恢复词表。"""
         entries = [Predicate.from_dict(item) for item in payload.get("entries", ())]
         return cls(entries=entries, metadata=dict(payload.get("metadata") or {}))
 
     def save(self, path: str | Path) -> Path:
+        """以原子 JSON 写入词表文件。"""
         return write_json_atomic(path, self.to_dict())
 
     @classmethod
     def load(cls, path: str | Path) -> "Vocabulary":
+        """读取并校验包含 entries 的词表文件。"""
         payload = load_json_any(path)
         if not isinstance(payload, Mapping) or "entries" not in payload:
             raise ValueError(f"{path} 不是词表文件（缺少 entries）")

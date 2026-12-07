@@ -77,12 +77,14 @@ def load_caption_work(subsets: Path, instances: Path, *, completed: set[str],
 
 
 def compose_prompt(item: Mapping[str, Any]) -> str:
+    """为一个子集构造第一阶段的纯文本属性合成 prompt。"""
     return build_compose_caption_prompt(
         item["category"], item["attributes"], item["additional_attribute"],
     )
 
 
 def review_prompt(item: Mapping[str, Any], generated: Mapping[str, str]) -> str:
+    """为已生成属性短语构造第二阶段的语言审核 prompt。"""
     return build_caption_review_prompt(
         item["category"], item["attributes"], item["additional_attribute"], generated,
     )
@@ -106,11 +108,12 @@ def parse_attribute_phrase(content: str) -> str | None:
 
 
 def generated_caption(category: str, attributes: str) -> dict[str, str]:
-    """Caption is constructed by code; never use a model-generated caption."""
+    """由代码拼接类别和属性短语，避免采用模型自行生成的类别前缀。"""
     return {"new_attributes": attributes, "new_caption": category + " " + attributes}
 
 
 def valid_generated_record(record: Mapping[str, Any]) -> bool:
+    """检查生成记录是否包含非空属性且 new_caption 与拼接规则一致。"""
     category, attributes = record.get("category"), record.get("new_attributes")
     return (isinstance(category, str) and bool(category.strip())
             and isinstance(attributes, str) and bool(attributes.strip())
@@ -118,6 +121,7 @@ def valid_generated_record(record: Mapping[str, Any]) -> bool:
 
 
 def accepted_caption(record: Mapping[str, Any]) -> bool:
+    """判断记录是否通过格式、语言审核和 accepted 标记，可用于续跑跳过。"""
     return (not record.get("failed") and record.get("accepted") is True
             and record.get("language_check") == "yes" and valid_generated_record(record))
 
@@ -128,6 +132,7 @@ def select_caption_record(previous: dict | None, current: dict) -> dict:
         return current
 
     def manual_rank(record):
+        """为人工确认记录排序；人工确认优先于模型结果。"""
         review = record.get("manual_review")
         if (not accepted_caption(record) or not isinstance(review, Mapping)
                 or review.get("status") != "yes"):
@@ -139,6 +144,7 @@ def select_caption_record(previous: dict | None, current: dict) -> dict:
 
 
 def parse_language_review(content: str) -> str | None:
+    """只接受完整的 yes/no，带解释的回复视为无法解析。"""
     # 不把 “yes, but ...” 或任意解释误当作通过。
     answer = content.strip().lower()
     return answer if answer in ("yes", "no") else None
@@ -158,6 +164,7 @@ def caption_record(item: Mapping[str, Any], *, generated: dict | None = None,
                    language_check: str | None = None, reason: str | None = None,
                    generation_usage: Mapping | None = None,
                    review_usage: Mapping | None = None) -> dict:
+    """组合一个可续跑、可人工确认的 step9 输出记录。"""
     record = {**item["source"], "node_id": item["instance_id"],
               "original_attributes": item["attributes"],
               "additional_attribute": item["additional_attribute"]}

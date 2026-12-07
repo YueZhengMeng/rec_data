@@ -35,6 +35,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def is_success(record: dict) -> bool:
+    """判断 step9 记录是否同时通过格式和语言审核。"""
     """只有可供 step10 使用的 accepted=yes 记录才留在原文件。"""
     return (not record.get("failed")
             and record.get("accepted") is True
@@ -43,6 +44,7 @@ def is_success(record: dict) -> bool:
 
 
 def split_failed_captions(input_path: Path, failed_path: Path) -> tuple[int, int]:
+    """保留成功 caption，并分离失败、未审核和语言审核为 no 的记录。"""
     input_path = input_path.resolve()
     failed_path = failed_path.resolve()
     if input_path == failed_path:

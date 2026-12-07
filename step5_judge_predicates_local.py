@@ -34,6 +34,7 @@ from recsub.prompts import PREDICATE_JUDGMENT_PROMPT, build_judgment_prompt
 
 
 def judgment_fingerprint(args: argparse.Namespace, world_size: int = 1) -> str:
+    """根据候选文件、判断配置和并行规模生成本地判断指纹。"""
     """绑定输入、local 模型、生成参数、prompt 和判断参数。"""
     return run_fingerprint({
         "backend": "local",
@@ -61,6 +62,7 @@ def judgment_fingerprint(args: argparse.Namespace, world_size: int = 1) -> str:
 
 
 def _usage(response: Mapping[str, Any]) -> dict[str, Any]:
+    """抽取响应中的 token 使用量，缺失字段保留为空。"""
     return {key: response[key] for key in (
         "input_tokens", "output_tokens", "average_confidence", "ppl",
         "output_token_ids", "token_confidences",
@@ -71,6 +73,7 @@ def _usage(response: Mapping[str, Any]) -> dict[str, Any]:
 
 def _record_from_response(item: Mapping[str, Any], response: Mapping[str, Any],
                           phrases: Sequence[str]) -> dict:
+    """解析一个实例的三值响应并展开成 predicate_id 标签记录。"""
     base = {
         "instance_id": item["instance_id"],
         "image_name": item["image_name"],
@@ -89,6 +92,7 @@ def _record_from_response(item: Mapping[str, Any], response: Mapping[str, Any],
 
 def judge_local_batch(items: Sequence[Mapping[str, Any]], phrases_by_root: Mapping,
                       extractor) -> list[dict]:
+    """按根共享候选列表，批量完成当前实例集合的闭集判断。"""
     """本地批量判断；批量失败时逐条重试，保证每条记录可续跑。"""
     if not items:
         return []
